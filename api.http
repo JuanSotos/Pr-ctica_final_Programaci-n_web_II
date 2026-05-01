@@ -1,8 +1,11 @@
 
-### Variables (actualiza con tus tokens reales)
+### Variables (actualiza con tus tokens e IDs reales)
 @baseUrl = http://localhost:3000/api
-@accessToken = Poner token real que aparece en consola
-@refreshToken = Poner token real que aparece en consola
+@accessToken = tu_access_token
+@refreshToken = tu_refresh_token
+@clientId = tu_client_id
+@projectId = tu_project_id
+@deliveryNoteId = tu_deliverynote_id
 
 
 ### 1) Registro de usuario
@@ -24,7 +27,7 @@ Content-Type: application/json
 Authorization: Bearer {{accessToken}}
 
 {
-  "code": "265010"
+  "code": "680508"
 }
 
 
@@ -155,3 +158,243 @@ Authorization: Bearer {{accessToken}}
   "name": "Carlos",
   "lastName": "Martínez"
 }
+
+
+
+### Clientes              
+
+
+### 11) Crear cliente
+
+POST {{baseUrl}}/client
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Constructora García SL",
+  "cif": "B12345678",
+  "email": "info@garcia.com",
+  "phone": "911234567",
+  "address": {
+    "street": "Calle Obra",
+    "number": "5",
+    "postal": "28002",
+    "city": "Madrid",
+    "province": "Madrid"
+  }
+}
+
+
+### 12) Listar clientes (con paginación y filtro)
+
+GET {{baseUrl}}/client?page=1&limit=10&name=García
+Authorization: Bearer {{accessToken}}
+
+
+### 13) Obtener un cliente
+
+GET {{baseUrl}}/client/{{clientId}}
+Authorization: Bearer {{accessToken}}
+
+
+### 14) Actualizar cliente
+
+PUT {{baseUrl}}/client/{{clientId}}
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Constructora García & Hijos SL",
+  "phone": "912345678"
+}
+
+
+### 15) Soft delete cliente
+
+DELETE {{baseUrl}}/client/{{clientId}}?soft=true
+Authorization: Bearer {{accessToken}}
+
+
+### 16) Listar clientes archivados
+
+GET {{baseUrl}}/client/archived
+Authorization: Bearer {{accessToken}}
+
+
+### 17) Restaurar cliente archivado
+
+PATCH {{baseUrl}}/client/{{clientId}}/restore
+Authorization: Bearer {{accessToken}}
+
+
+### 18) Hard delete cliente
+
+DELETE {{baseUrl}}/client/{{clientId}}
+Authorization: Bearer {{accessToken}}
+
+
+
+### Proyectos
+
+
+### 19) Crear proyecto
+
+POST {{baseUrl}}/project
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Reforma oficina central",
+  "projectCode": "P-2026-001",
+  "client": "{{clientId}}",
+  "email": "proyecto@garcia.com",
+  "notes": "Planta baja completa",
+  "address": {
+    "street": "Gran Vía",
+    "number": "42",
+    "postal": "28013",
+    "city": "Madrid",
+    "province": "Madrid"
+  }
+}
+
+
+### 20) Listar proyectos (con filtros)
+
+GET {{baseUrl}}/project?page=1&limit=10&client={{clientId}}
+Authorization: Bearer {{accessToken}}
+
+
+### 21) Obtener un proyecto
+
+GET {{baseUrl}}/project/{{projectId}}
+Authorization: Bearer {{accessToken}}
+
+
+### 22) Actualizar proyecto
+
+PUT {{baseUrl}}/project/{{projectId}}
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Reforma oficina central (fase 2)",
+  "notes": "Incluye planta baja y primera"
+}
+
+
+### 23) Soft delete proyecto
+
+DELETE {{baseUrl}}/project/{{projectId}}?soft=true
+Authorization: Bearer {{accessToken}}
+
+
+### 24) Listar proyectos archivados
+
+GET {{baseUrl}}/project/archived
+Authorization: Bearer {{accessToken}}
+
+
+### 25) Restaurar proyecto
+
+PATCH {{baseUrl}}/project/{{projectId}}/restore
+Authorization: Bearer {{accessToken}}
+
+
+### 26) Hard delete proyecto
+
+DELETE {{baseUrl}}/project/{{projectId}}
+Authorization: Bearer {{accessToken}}
+
+
+
+###  Albaranes
+
+
+### 27) Crear albarán de horas
+
+POST {{baseUrl}}/deliverynote
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "client": "{{clientId}}",
+  "project": "{{projectId}}",
+  "format": "hours",
+  "description": "Instalación de cableado eléctrico",
+  "workDate": "2026-05-05",
+  "hours": 8
+}
+
+
+### 28) Crear albarán de horas con trabajadores
+
+POST {{baseUrl}}/deliverynote
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "client": "{{clientId}}",
+  "project": "{{projectId}}",
+  "format": "hours",
+  "description": "Pintura de paredes",
+  "workDate": "2026-05-05",
+  "workers": [
+    { "name": "Juan García", "hours": 4 },
+    { "name": "Ana López", "hours": 3.5 }
+  ]
+}
+
+
+### 29) Crear albarán de material
+
+POST {{baseUrl}}/deliverynote
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "client": "{{clientId}}",
+  "project": "{{projectId}}",
+  "format": "material",
+  "description": "Suministro de cemento",
+  "workDate": "2026-05-05",
+  "material": "Cemento Portland",
+  "quantity": 50,
+  "unit": "sacos"
+}
+
+
+### 30) Listar albaranes (con filtros)
+
+GET {{baseUrl}}/deliverynote?page=1&limit=10&format=hours
+Authorization: Bearer {{accessToken}}
+
+
+### 31) Listar albaranes por proyecto
+
+GET {{baseUrl}}/deliverynote?project={{projectId}}
+Authorization: Bearer {{accessToken}}
+
+
+### 32) Listar albaranes por rango de fechas
+
+GET {{baseUrl}}/deliverynote?from=2026-01-01&to=2026-12-31
+Authorization: Bearer {{accessToken}}
+
+
+### 33) Obtener un albarán (con populate)
+
+GET {{baseUrl}}/deliverynote/{{deliveryNoteId}}
+Authorization: Bearer {{accessToken}}
+
+
+### 34) Descargar albarán en PDF
+
+GET {{baseUrl}}/deliverynote/pdf/{{deliveryNoteId}}
+Authorization: Bearer {{accessToken}}
+
+
+### 35) Borrar albarán
+
+DELETE {{baseUrl}}/deliverynote/{{deliveryNoteId}}
+Authorization: Bearer {{accessToken}}
