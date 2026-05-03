@@ -1,52 +1,54 @@
+import AppError from '../utils/AppError.js';
+import { ZodError } from 'zod';
+import { logErrorToSlack } from '../services/logger.service.js';
+
 const errorHandler = (err, req, res, next) => {
-  console.error(`[ERROR] ${err.message}`);
-
-  // Errores operacionales (AppError)
-  if (err.isOperational) {
-    return res.status(err.statusCode).json({
+  if (err instanceof ZodError) {
+    return res.status(400).json({
       error: true,
+      message: 'Datos invalidos',
+      issues: err.errors.map((e) => ({ path: e.path.join('.'), message: e.message }))
+    });
+  }
+
+  if (err instanceof AppError) {
+    return res.status(err.statusCode).json({ error: true, message: err.message });
+  }
+
+  if (err?.code === 11000) {
+    return res.status(409).json({ error: true, message: 'Recurso duplicado', keys: err.keyValue });
+  }
+
+  if (err?.name === 'ValidationError') {
+    return res.status(400).json({ error: true, message: err.message });
+  }
+
+  if (err?.name === 'CastError') {
+    return res.status(400).json({ error: true, message: 'Id invalido' });
+  }
+
+  if (err?.name === 'MulterError') {
+    return res.status(400).json({ error: true, message: err.message });
+  }
+
+  const status = err.statusCode || 500;
+  if (process.env.NODE_ENV !== 'test') {
+    console.error('[error]', err);
+  }
+
+  if (status >= 500) {
+    logErrorToSlack({
+      method: req.method,
+      path: req.originalUrl,
       message: err.message,
-    });
+      stack: err.stack,
+      statusCode: status
+    }).catch(() => {});
   }
 
-  // Errores de Mongoose: validación
-  if (err.name === 'ValidationError') {
-    const messages = Object.values(err.errors).map((e) => e.message).join(', ');
-    return res.status(400).json({
-      error: true,
-      message: messages,
-    });
-  }
-
-  // Errores de Mongoose: clave duplicada
-  if (err.code === 11000) {
-    const field = Object.keys(err.keyPattern).join(', ');
-    return res.status(409).json({
-      error: true,
-      message: `El campo ${field} ya existe`,
-    });
-  }
-
-  // Errores de Mongoose: CastError
-  if (err.name === 'CastError') {
-    return res.status(400).json({
-      error: true,
-      message: `Valor inválido para ${err.path}: ${err.value}`,
-    });
-  }
-
-  // Errores de Multer
-  if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({
-      error: true,
-      message: 'El archivo excede el tamaño máximo permitido (5 MB)',
-    });
-  }
-
-  // Error genérico
-  return res.status(500).json({
+  res.status(status).json({
     error: true,
-    message: 'Error interno del servidor',
+    message: status >= 500 ? 'Error interno del servidor' : err.message
   });
 };
 

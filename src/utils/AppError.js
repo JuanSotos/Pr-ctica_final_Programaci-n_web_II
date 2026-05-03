@@ -6,7 +6,6 @@ class AppError extends Error {
     Error.captureStackTrace(this, this.constructor);
   }
 
-
   static badRequest(message = 'Petición incorrecta') {
     return new AppError(message, 400);
   }
