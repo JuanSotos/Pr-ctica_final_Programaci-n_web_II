@@ -1,9 +1,5 @@
 import AppError from '../utils/AppError.js';
 
-/**
- * Middleware de autorización por roles.
- * @param  {...string} roles — Roles permitidos (p. ej. 'admin', 'guest')
- */
 const authorize = (...roles) => (req, res, next) => {
   if (!req.user) {
     return next(AppError.unauthorized('No autenticado'));

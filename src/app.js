@@ -1,60 +1,60 @@
 import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import mongoSanitize from 'express-mongo-sanitize';
+import mongoose from 'mongoose';
+import swaggerUi from 'swagger-ui-express';
 import userRoutes from './routes/user.routes.js';
+import clientRoutes from './routes/client.routes.js';
+import projectRoutes from './routes/project.routes.js';
+import deliveryNoteRoutes from './routes/deliverynote.routes.js';
 import errorHandler from './middleware/error-handler.js';
+import { swaggerSpec } from './config/swagger.js';
 
 const app = express();
 
-// --- Seguridad ---
 app.use(helmet());
 
-// Sanitización NoSQL manual — compatible con Express 5
-const sanitize = (obj) => {
-  if (typeof obj !== 'object' || obj === null) return obj;
-  for (const key of Object.keys(obj)) {
-    if (key.startsWith('$') || key.includes('.')) {
-      delete obj[key];
-    } else if (typeof obj[key] === 'object') {
-      sanitize(obj[key]);
-    }
-  }
-  return obj;
-};
-
-app.use((req, res, next) => {
-  if (req.body) sanitize(req.body);
-  if (req.params) sanitize(req.params);
-  next();
-});
-
-// Rate limiting global
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 100, // máximo 100 peticiones por ventana
+  windowMs: 15 * 60 * 1000,
+  max: 200,
   standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: true, message: 'Demasiadas peticiones, intenta de nuevo más tarde' },
+  legacyHeaders: false
 });
 app.use(limiter);
 
-// --- Body parsing ---
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// --- Archivos estáticos (uploads) ---
+app.use((req, res, next) => {
+  if (req.body) req.body = mongoSanitize.sanitize(req.body);
+  if (req.params) req.params = mongoSanitize.sanitize(req.params);
+  next();
+});
+
 app.use('/uploads', express.static('uploads'));
 
-// --- Rutas ---
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+app.get('/health', (req, res) => {
+  const states = ['disconnected', 'connected', 'connecting', 'disconnecting'];
+  res.json({
+    status: 'ok',
+    db: states[mongoose.connection.readyState] || 'unknown',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString()
+  });
+});
+
 app.use('/api/user', userRoutes);
+app.use('/api/client', clientRoutes);
+app.use('/api/project', projectRoutes);
+app.use('/api/deliverynote', deliveryNoteRoutes);
 
-
-// --- 404 ---
 app.use((req, res) => {
   res.status(404).json({ error: true, message: 'Ruta no encontrada' });
 });
 
-// --- Middleware centralizado de errores ---
 app.use(errorHandler);
 
 export default app;
