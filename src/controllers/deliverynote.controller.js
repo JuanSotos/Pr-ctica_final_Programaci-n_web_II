@@ -93,7 +93,11 @@ export const downloadDeliveryNotePdf = async (req, res, next) => {
 export const deleteDeliveryNote = async (req, res, next) => {
   try {
     const company = req.user.company;
-    const note = await DeliveryNote.findOneAndDelete({ _id: req.params.id, company });
+    const note = await DeliveryNote.findOneAndUpdate(
+      { _id: req.params.id, company, deleted: false },
+      { deleted: true },
+      { new: true }
+    );
     if (!note) throw AppError.notFound('Albaran no encontrado');
     res.json({ message: 'Albaran eliminado' });
   } catch (err) {
