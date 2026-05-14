@@ -141,4 +141,24 @@ describe('DeliveryNote routes', () => {
     const get = await request(app).get(`/api/deliverynote/${c.body.deliveryNote._id}`).set(auth(token));
     expect(get.status).toBe(404);
   });
+
+  it('soft delete: documento sigue en BD con deleted: true', async () => {
+    const { token, clientId, projectId } = await seed();
+    const created = await request(app).post('/api/deliverynote').set(auth(token)).send({
+      client: clientId, project: projectId, format: 'hours', hours: 3
+    });
+    const id = created.body.deliveryNote._id;
+
+    const del = await request(app).delete(`/api/deliverynote/${id}`).set(auth(token));
+    expect(del.status).toBe(200);
+
+    const list = await request(app).get('/api/deliverynote').set(auth(token));
+    const found = list.body.data.find(n => n._id === id);
+    expect(found).toBeUndefined();
+
+    const { default: DeliveryNote } = await import('../models/DeliveryNote.js');
+    const doc = await DeliveryNote.findById(id);
+    expect(doc).not.toBeNull();
+    expect(doc.deleted).toBe(true);
+  });
 });
