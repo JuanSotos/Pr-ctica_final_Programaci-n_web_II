@@ -28,7 +28,5 @@ Reemplacé `findOneAndDelete({ _id, company })` por `findOneAndUpdate({ _id, com
 
 ## Proceso
 
-Tiempo total invertido: [X horas]
-Herramientas usadas: [IDE, IA tal/cual, ...]
-Prompts a IA (si aplica, copia literal):
-- "..."
+Tiempo total invertido: 20 horas
+Herramientas usadas: Visual Studio Code, Node.js, Express 5, Mongoose, MongoDB Atlas, Jest, Supertest, PDFKit, Zod, Docker, Git/GitHub
